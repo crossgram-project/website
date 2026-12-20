@@ -11,10 +11,13 @@ const headers = {
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
 
 const resolved = await Promise.all(sources.map(async source => {
-  const response = await fetch(`https://api.github.com/repos/${source.repo}/releases?per_page=20`, { headers })
+  const response = await fetch(`https://api.github.com/repos/${source.repo}/releases?per_page=100`, { headers })
   if (!response.ok) throw new Error(`${source.repo}: GitHub API returned ${response.status} ${response.statusText}`)
   const releases = await response.json()
-  return { source, release: releases.find(release => !release.draft && release.tag_name.startsWith(source.releasePrefix)) ?? null }
+  return {
+    source,
+    releases: releases.filter(release => !release.draft && release.tag_name.startsWith(source.releasePrefix)),
+  }
 }))
 
 const catalog = buildCatalog(resolved)

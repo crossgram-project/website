@@ -89,49 +89,113 @@ function cleanAssets(assets) {
   }))
 }
 
-function parseDesktop(source, release) {
+function isUpdatePayload(asset) {
+  return asset.name.toLowerCase().endsWith('.upd')
+}
+
+function parseMatrix(source, releases, matchFamily) {
   const clients = new Map()
+  const populated = new Map()
+  const fallbackOnly = new Map()
+
   for (const [id, [name, description]] of Object.entries(source.families)) {
-    clients.set(id, baseClient(id, name, description, source, release))
+    clients.set(id, baseClient(id, name, description, source, null))
+    populated.set(id, new Set())
+    fallbackOnly.set(id, new Map())
   }
-  for (const asset of cleanAssets(release.assets ?? [])) {
-    const family = [...clients.keys()].sort((a, b) => b.length - a.length).find(id => asset.name.includes(`-${id}-`))
-    if (!family) continue
-    const brand = Object.keys(brandNames).find(id => asset.name.includes(`-${id}-`)) ?? 'cross'
-    clients.get(family).assets.push({ ...asset, brand, brandLabel: brandNames[brand] })
+
+  for (const release of releases) {
+    const grouped = new Map()
+    for (const asset of cleanAssets(release.assets ?? [])) {
+      const family = matchFamily(asset.name, clients)
+      if (!family) continue
+      const brand = Object.keys(brandNames).find(id => asset.name.includes(`-${id}-`)) ?? 'cross'
+      const key = `${family}\0${asset.platform}`
+      if (!grouped.has(key)) grouped.set(key, { family, platform: asset.platform, assets: [] })
+      grouped.get(key).assets.push({
+        ...asset,
+        brand,
+        brandLabel: brandNames[brand],
+        release: release.tag_name,
+      })
+    }
+
+    for (const { family, platform, assets } of grouped.values()) {
+      const seen = populated.get(family)
+      if (seen.has(platform)) continue
+      const hasInstallable = assets.some(asset => !isUpdatePayload(asset))
+      if (!hasInstallable) {
+        if (!fallbackOnly.get(family).has(platform)) {
+          fallbackOnly.get(family).set(platform, { release: release.tag_name, assets })
+        }
+        continue
+      }
+      const client = clients.get(family)
+      client.assets.push(...assets)
+      if (client.release === null) client.release = release.tag_name
+      seen.add(platform)
+    }
   }
+
+  for (const [family, pending] of fallbackOnly.entries()) {
+    const seen = populated.get(family)
+    const client = clients.get(family)
+    for (const [platform, entry] of pending.entries()) {
+      if (seen.has(platform)) continue
+      client.assets.push(...entry.assets)
+      if (client.release === null) client.release = entry.release
+      seen.add(platform)
+    }
+  }
+
+  for (const client of clients.values()) {
+    client.assets.sort((a, b) => a.name.localeCompare(b.name))
+  }
+
   return [...clients.values()]
 }
 
-function parseAndroid(source, release) {
-  const clients = new Map()
-  for (const [id, [name, description]] of Object.entries(source.families)) {
-    clients.set(id, baseClient(id, name, description, source, release))
-  }
-  for (const asset of cleanAssets(release.assets ?? [])) {
-    const family = [...clients.keys()].find(id => asset.name.toLowerCase().startsWith(`${id}-`) || (id === 'telegram' && asset.name.toLowerCase().startsWith('telegram-release-')))
-    if (!family) continue
-    const brand = Object.keys(brandNames).find(id => asset.name.includes(`-${id}-`)) ?? 'cross'
-    clients.get(family).assets.push({ ...asset, brand, brandLabel: brandNames[brand] })
-  }
-  return [...clients.values()]
+function parseDesktop(source, releases) {
+  return parseMatrix(source, releases, (name, clients) =>
+    [...clients.keys()].sort((a, b) => b.length - a.length).find(id => name.includes(`-${id}-`)),
+  )
+}
+
+function parseAndroid(source, releases) {
+  return parseMatrix(source, releases, (name, clients) => {
+    const lower = name.toLowerCase()
+    return [...clients.keys()].find(id => lower.startsWith(`${id}-`) || (id === 'telegram' && lower.startsWith('telegram-release-')))
+  })
 }
 
 function baseClient(id, name, description, source, release) {
-  return { id, name, description, repo: source.repo, release: release.tag_name, assets: [] }
+  return { id, name, description, repo: source.repo, release: release?.tag_name ?? null, assets: [] }
 }
 
 export function buildCatalog(resolvedSources, now = new Date()) {
   const clients = []
-  for (const { source, release } of resolvedSources) {
-    if (!release) {
-      if (source.type === 'single') clients.push(baseClient(...source.client, source, { tag_name: null }))
-      else for (const [id, values] of Object.entries(source.families)) clients.push(baseClient(id, ...values, source, { tag_name: null }))
+  for (const entry of resolvedSources) {
+    const { source } = entry
+    const releases = entry.releases ?? (entry.release ? [entry.release] : [])
+    if (releases.length === 0) {
+      if (source.type === 'single') clients.push(baseClient(...source.client, source, null))
+      else for (const [id, values] of Object.entries(source.families)) clients.push(baseClient(id, ...values, source, null))
       continue
     }
-    if (source.type === 'desktop-matrix') clients.push(...parseDesktop(source, release))
-    else if (source.type === 'android-matrix') clients.push(...parseAndroid(source, release))
-    else clients.push({ ...baseClient(...source.client, source, release), assets: cleanAssets(release.assets ?? []).map(asset => ({ ...asset, brand: 'cross', brandLabel: 'CrossGram' })) })
+    if (source.type === 'desktop-matrix') clients.push(...parseDesktop(source, releases))
+    else if (source.type === 'android-matrix') clients.push(...parseAndroid(source, releases))
+    else {
+      const release = releases.find(candidate => cleanAssets(candidate.assets ?? []).length > 0) ?? releases[0]
+      clients.push({
+        ...baseClient(...source.client, source, release),
+        assets: cleanAssets(release.assets ?? []).map(asset => ({
+          ...asset,
+          brand: 'cross',
+          brandLabel: 'CrossGram',
+          release: release.tag_name,
+        })),
+      })
+    }
   }
   return { updatedAt: now.toISOString(), clients }
 }

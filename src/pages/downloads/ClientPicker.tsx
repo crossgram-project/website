@@ -92,8 +92,8 @@ export default function ClientPicker({ client }: Props) {
               <p className="dl-recommend-title">{recommended.brandLabel}</p>
               <p className="dl-recommend-file">{recommended.name}</p>
               <p className="dl-recommend-meta">
-                {client.release ?? '未发布'} · {recommended.size} · {assetFormat(recommended.name)} ·{' '}
-                {architectureLabel(recommended.architecture)}
+                {recommended.release ?? client.release ?? '未发布'} · {recommended.size} ·{' '}
+                {assetFormat(recommended.name)} · {architectureLabel(recommended.architecture)}
               </p>
             </div>
 

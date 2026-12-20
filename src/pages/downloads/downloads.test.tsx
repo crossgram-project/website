@@ -2,7 +2,19 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Downloads from '../Downloads'
-import type { ReleaseAsset, ReleaseClient } from './model'
+import releases from '../../data/releases.json'
+import {
+  architectureLabel,
+  assetFormat,
+  categoriesOf,
+  filterAssets,
+  isReleased,
+  isUpdatePackage,
+  recommendAsset,
+} from './model'
+import type { ReleaseAsset, ReleaseCatalog, ReleaseClient } from './model'
+
+const realCatalog = releases as ReleaseCatalog
 
 afterEach(cleanup)
 
@@ -271,6 +283,27 @@ describe('Downloads page', () => {
     expect(within(betaTile).getByText(/crossgram-2 · 4 个构建/)).toBeTruthy()
   })
 
+  it('shows the asset release tag when an asset comes from an earlier release than the client', () => {
+    const mixed = [
+      makeClient({
+        id: 'mixed',
+        name: 'Mixed',
+        release: 'crossgram-308',
+        assets: [
+          { ...makeAsset('mixed-windows.zip', 'Windows', 'Default'), release: 'crossgram-305' },
+          { ...makeAsset('mixed-macos.zip', 'macOS', 'Default'), release: 'crossgram-308' },
+        ],
+      }),
+    ]
+
+    renderPage(mixed)
+
+    const region = picker('Mixed')
+    expect(within(region).getByText(/crossgram-305 · 12 MB · \.zip · 默认/)).toBeTruthy()
+    fireEvent.click(within(within(region).getByRole('group', { name: '系统' })).getByRole('button', { name: 'macOS' }))
+    expect(within(region).getByText(/crossgram-308 · 12 MB · \.zip · 默认/)).toBeTruthy()
+  })
+
   it('shows the coming-soon state for a client without assets', () => {
     renderPage(fixtures)
     fireEvent.click(screen.getByRole('button', { name: /Gamma/ }))
@@ -290,6 +323,10 @@ describe('Downloads page', () => {
 
 describe('Downloads page with the real release catalog', () => {
   it('groups the real catalog into Desktop and Android and recommends a github asset', () => {
+    const tdesktop = realCatalog.clients.find((client) => client.id === 'tdesktop')!
+    const expectedWindows = recommendAsset(filterAssets(tdesktop.assets, 'Windows', 'cross'))!
+    const windowsUpdater = filterAssets(tdesktop.assets, 'Windows', 'cross').find(isUpdatePackage)
+
     renderPage()
 
     expect(screen.getAllByRole('tab').map((element) => element.textContent)).toEqual(['Desktop', 'Android'])
@@ -298,9 +335,13 @@ describe('Downloads page with the real release catalog', () => {
     const recommended = within(region).getByRole('link', { name: '下载' })
 
     expect(recommended.getAttribute('href')).toMatch(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\//)
-    // Telegram Desktop ships an updater payload (`…-100000277.upd`) next to the real build.
-    expect(recommended.getAttribute('href')).toMatch(/-v7\.3\.1\.zip$/)
-    expect(within(region).getByText(/crossgram-277 · 77 MB · \.zip · 默认/)).toBeTruthy()
+    expect(recommended.getAttribute('href')).toBe(expectedWindows.url)
+    expect(isUpdatePackage(expectedWindows)).toBe(false)
+    expect(
+      within(region).getByText(
+        `${expectedWindows.release ?? tdesktop.release} · ${expectedWindows.size} · ${assetFormat(expectedWindows.name)} · ${architectureLabel(expectedWindows.architecture)}`,
+      ),
+    ).toBeTruthy()
     expect(within(region).getByRole('link', { name: '所有版本' }).getAttribute('href')).toBe(
       'https://github.com/crossgram-project/crossgram-desktop/releases',
     )
@@ -309,23 +350,25 @@ describe('Downloads page with the real release catalog', () => {
 
     // The updater payload stays reachable in the full build table, clearly labelled.
     const table = within(region).getByRole('table', { name: /全部构建/ })
-    const updaterRow = within(table)
-      .getByText(/crossgram-tdesktop-runtime-windows-\d+\.upd/)
-      .closest('tr') as HTMLElement
-    expect(within(updaterRow).getByText('更新包')).toBeTruthy()
-    expect(within(table).getByText(/windows-v7\.3\.1\.zip/)).toBeTruthy()
+    if (windowsUpdater) {
+      const updaterRow = within(table).getByText(windowsUpdater.name).closest('tr') as HTMLElement
+      expect(within(updaterRow).getByText('更新包')).toBeTruthy()
+    }
+    expect(within(table).getByText(expectedWindows.name)).toBeTruthy()
   })
 
-  it('shows the coming-soon state for a real client that has no builds yet', () => {
+  const unreleased = realCatalog.clients.find((client) => !isReleased(client))
+  it.skipIf(!unreleased)('shows the coming-soon state for a real client that has no builds yet', () => {
     renderPage()
-    fireEvent.click(tab('Android'))
-    fireEvent.click(screen.getByRole('button', { name: /Nagram/ }))
+    const platform = categoriesOf(unreleased!)[0]
+    fireEvent.click(tab(platform))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(unreleased!.name) }))
 
-    const region = picker('Nagram')
+    const region = picker(unreleased!.name)
 
     expect(within(region).getByText('即将发布')).toBeTruthy()
     expect(within(region).getByRole('link', { name: '在 GitHub 查看进度' }).getAttribute('href')).toBe(
-      'https://github.com/crossgram-project/crossgram-android',
+      `https://github.com/${unreleased!.repo}`,
     )
   })
 })

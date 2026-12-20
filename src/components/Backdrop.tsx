@@ -194,10 +194,23 @@ type Props = {
   className?: string
 }
 
+function isSoftwareRenderer(gl: WebGL2RenderingContext): boolean {
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const parts = [
+      gl.getParameter(gl.RENDERER),
+      info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '',
+    ]
+    return /swiftshader|llvmpipe|software|basic render driver/i.test(parts.join(' '))
+  } catch {
+    return false
+  }
+}
+
 /**
  * Fluid shader behind a page head. Renders a single static frame when the visitor
  * prefers reduced motion, pauses offscreen or on a hidden tab, and degrades to a
- * CSS gradient when WebGL2 is unavailable.
+ * CSS gradient when hardware WebGL2 is unavailable.
  */
 export default function Backdrop({ className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -219,13 +232,14 @@ export default function Backdrop({ className }: Props) {
         antialias: false,
         depth: false,
         stencil: false,
+        failIfMajorPerformanceCaveat: true,
         powerPreference: 'low-power',
         preserveDrawingBuffer: false,
       })
     } catch {
       gl = null
     }
-    if (!gl) {
+    if (!gl || isSoftwareRenderer(gl)) {
       canvas.dataset.fallback = 'true'
       return
     }

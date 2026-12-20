@@ -379,16 +379,16 @@ describe('release catalog data', () => {
   it('recommends the installable tdesktop builds, never the updater payload', () => {
     const tdesktop = releaseCatalog.clients.find((client) => client.id === 'tdesktop')!
     const windows = recommendAsset(filterAssets(tdesktop.assets, 'Windows', 'cross'))
+    const linux = recommendAsset(filterAssets(tdesktop.assets, 'Linux', 'cross'))
+    const macos = recommendAsset(filterAssets(tdesktop.assets, 'macOS', 'cross'))
 
-    expect(windows?.name).toBe('crossgram-tdesktop-runtime-windows-v7.3.1.zip')
+    expect(windows?.name).toMatch(/^crossgram-tdesktop-runtime-windows-.*\.zip$/)
     expect(assetFormat(windows!.name)).toBe('.zip')
     expect(isUpdatePackage(windows!)).toBe(false)
-    expect(recommendAsset(filterAssets(tdesktop.assets, 'Linux', 'cross'))?.name).toBe(
-      'crossgram-tdesktop-runtime-linux-v7.3.1.tar.xz',
-    )
-    expect(recommendAsset(filterAssets(tdesktop.assets, 'macOS', 'cross'))?.name).toBe(
-      'crossgram-tdesktop-runtime-macos-v7.3.1.zip',
-    )
+    expect(linux?.name).toMatch(/^crossgram-tdesktop-runtime-linux-.*\.tar\.xz$/)
+    expect(isUpdatePackage(linux!)).toBe(false)
+    expect(macos?.name).toMatch(/^crossgram-tdesktop-runtime-macos-.*\.zip$/)
+    expect(isUpdatePackage(macos!)).toBe(false)
   })
 
   it('never recommends an update package anywhere in the real catalog', () => {

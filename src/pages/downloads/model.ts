@@ -11,6 +11,7 @@ export interface ReleaseAsset {
   brandLabel: string
   size: string
   url: string
+  release?: string
 }
 
 export interface ReleaseClient {
