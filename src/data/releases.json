@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T22:55:32.303Z",
+  "updatedAt": "2026-12-24T06:01:35.877Z",
   "clients": [
     {
       "id": "tdesktop",
@@ -794,57 +794,57 @@
       "name": "Mithka",
       "description": "覆盖桌面与移动端的 Flutter 客户端",
       "repo": "crossgram-project/crossgram-mithka",
-      "release": "crossgram-mithka-v0.1.6",
+      "release": "crossgram-mithka-v0.1.7",
       "assets": [
         {
-          "name": "crossgram-mithka-0.1.6-arm64-v8a.apk",
+          "name": "crossgram-mithka-0.1.7-arm64-v8a.apk",
           "platform": "Android",
           "architecture": "ARM64",
-          "size": "68 MB",
-          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.6/crossgram-mithka-0.1.6-arm64-v8a.apk",
+          "size": "90 MB",
+          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.7/crossgram-mithka-0.1.7-arm64-v8a.apk",
           "brand": "cross",
           "brandLabel": "CrossGram",
-          "release": "crossgram-mithka-v0.1.6"
+          "release": "crossgram-mithka-v0.1.7"
         },
         {
-          "name": "crossgram-mithka-0.1.6-armeabi-v7a.apk",
+          "name": "crossgram-mithka-0.1.7-armeabi-v7a.apk",
           "platform": "Android",
           "architecture": "ARMv7",
-          "size": "64 MB",
-          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.6/crossgram-mithka-0.1.6-armeabi-v7a.apk",
+          "size": "86 MB",
+          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.7/crossgram-mithka-0.1.7-armeabi-v7a.apk",
           "brand": "cross",
           "brandLabel": "CrossGram",
-          "release": "crossgram-mithka-v0.1.6"
+          "release": "crossgram-mithka-v0.1.7"
         },
         {
-          "name": "crossgram-mithka-0.1.6-linux-x64.tar.gz",
+          "name": "crossgram-mithka-0.1.7-linux-x64.tar.gz",
           "platform": "Linux",
           "architecture": "x64",
-          "size": "42 MB",
-          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.6/crossgram-mithka-0.1.6-linux-x64.tar.gz",
+          "size": "49 MB",
+          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.7/crossgram-mithka-0.1.7-linux-x64.tar.gz",
           "brand": "cross",
           "brandLabel": "CrossGram",
-          "release": "crossgram-mithka-v0.1.6"
+          "release": "crossgram-mithka-v0.1.7"
         },
         {
-          "name": "crossgram-mithka-0.1.6-macos-universal.zip",
+          "name": "crossgram-mithka-0.1.7-macos-universal.zip",
           "platform": "macOS",
           "architecture": "Universal",
-          "size": "74 MB",
-          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.6/crossgram-mithka-0.1.6-macos-universal.zip",
+          "size": "85 MB",
+          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.7/crossgram-mithka-0.1.7-macos-universal.zip",
           "brand": "cross",
           "brandLabel": "CrossGram",
-          "release": "crossgram-mithka-v0.1.6"
+          "release": "crossgram-mithka-v0.1.7"
         },
         {
-          "name": "crossgram-mithka-0.1.6-windows-x64.zip",
+          "name": "crossgram-mithka-0.1.7-windows-x64.zip",
           "platform": "Windows",
           "architecture": "x64",
-          "size": "42 MB",
-          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.6/crossgram-mithka-0.1.6-windows-x64.zip",
+          "size": "48 MB",
+          "url": "https://github.com/crossgram-project/crossgram-mithka/releases/download/crossgram-mithka-v0.1.7/crossgram-mithka-0.1.7-windows-x64.zip",
           "brand": "cross",
           "brandLabel": "CrossGram",
-          "release": "crossgram-mithka-v0.1.6"
+          "release": "crossgram-mithka-v0.1.7"
         }
       ]
     }
